@@ -283,6 +283,10 @@
   "bluff_pack.champion.desc": "İddialı düelloculara özel replikler.",
   "bluff_pack.champion.lines": "Bu masa benim|Çok erken davrandın|Kalkanın seni kurtarmaz|Son turda şansın yok",
   "reactions.lines": "Hamleni okudum|İyi hamle!|Blöf yemedim",
+  "bot_react.outsmart": "Tam tahmin ettiğim gibi!|Hamleni baştan okudum|Bu tuzağa düşeceğini biliyordum",
+  "bot_react.caught": "İyi okudun, kabul!|Bu seferlik kurtuldun|Şanslı hamleydi!",
+  "bot_react.clash": "Aynı anda bastık!|Geri adım atmak yok!|Kıvılcımlar çıktı!",
+  "bot_react.hit": "Açıkta yakaladım!|Tam zamanında vurdum!|Kaçacak yerin yoktu!",
 
   "mission.playMatches.title": "3 Maç Tamamla",
   "mission.playMatches.desc": "Herhangi bir modda 3 düello bitir.",

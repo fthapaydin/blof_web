@@ -283,6 +283,10 @@
   "bluff_pack.champion.desc": "Sharp lines fit for Iron Table champions.",
   "bluff_pack.champion.lines": "This table is mine|You moved too soon|No shield can save you|No chance in the final",
   "reactions.lines": "Read your move|Nice play!|Didn't buy it",
+  "bot_react.outsmart": "Just as I predicted!|Read your move from the start|Walked right into it",
+  "bot_react.caught": "Fair enough, nice read!|You slipped away this time|Lucky timing!",
+  "bot_react.clash": "Same timing!|Neither of us backed down!|Sparks flying!",
+  "bot_react.hit": "Caught you open!|Timed that strike right!|Nowhere to hide!",
 
   "mission.playMatches.title": "Complete 3 Matches",
   "mission.playMatches.desc": "Finish 3 duels in any mode.",
