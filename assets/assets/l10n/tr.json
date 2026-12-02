@@ -219,12 +219,12 @@
   "char.tospik.bluffs": "Kalkanım hazır|Hadi vur bakalım|Sana güvenmiyorum",
 
   "char.piskin.faction": "Demir Masa Kurucusu",
-  "char.piskin.bio": "Risk almadan Odaklan ile yüksek puan toplar, gereksiz Kalkan açan rakibi cezalandırır.",
-  "char.piskin.lore": "Yedi turluk Demir Masa yasalarını yazan baş stratejist. Yıllar önce masaya hileli zar sokan Fırlama'yı sürgün etti; şimdi hem öfkeli Bombok'u hem kendi çırağı Tospik'i zekasıyla sınava çekiyor.",
+  "char.piskin.bio": "Gözlüğünün üstünden hamleni okur; Odaklan ile yüksek puan toplar, boşa Kalkan açanı cezalandırır.",
+  "char.piskin.lore": "Yedi turluk Demir Masa yasalarını yazan gümüş sakallı baş stratejist. Yıllar önce masaya hileli zar sokan Fırlama'yı sürgün etti; şimdi hem öfkeli Bombok'u hem kendi öğrencisi Tospik'i ustalığıyla sınava çekiyor.",
   "char.piskin.perk_name": "Güçlü Odaklan",
   "char.piskin.perk_badge": "Odaklan +7 Puan",
   "char.piskin.perk_desc": "Saldırı yemediği Odaklan turlarında 4 yerine 7 puan alır. Karşısında boşa Kalkan açan rakip -2 puan kaybeder.",
-  "char.piskin.bluffs": "Hamleni okudum|Bu tur çay molası|Panik yapıyorsun",
+  "char.piskin.bluffs": "Hamleni çoktan okudum|Acele eden kaybeder|Panik yapıyorsun",
 
   "char.firlama.faction": "Karanlık Zar",
   "char.firlama.bio": "Kafa kafaya çarpışmalarda ceza almaz ve 1.5× Ekstra Puan turunda fazladan puan toplar.",

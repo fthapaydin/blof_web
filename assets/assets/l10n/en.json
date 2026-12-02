@@ -219,12 +219,12 @@
   "char.tospik.bluffs": "My shield is ready|Go ahead, take a swing|I don't trust you at all",
 
   "char.piskin.faction": "Iron Table Founder",
-  "char.piskin.bio": "Builds high scores safely with Focus and penalizes rivals who waste Shields.",
-  "char.piskin.lore": "The chief strategist who wrote the seven-round laws of the Iron Table. After banishing Firlama for loaded dice, he tests both Bombok's fury and his own student Tospik.",
+  "char.piskin.bio": "Reads your move over his spectacles, builds high scores with Focus, and penalizes wasted Shields.",
+  "char.piskin.lore": "The silver-bearded grandmaster who wrote the seven-round laws of the Iron Table. After banishing Firlama for loaded dice, he tests both Bombok's fury and his own student Tospik.",
   "char.piskin.perk_name": "Enhanced Focus",
   "char.piskin.perk_badge": "Focus +7 Pts",
   "char.piskin.perk_desc": "Earns 7 points instead of 4 on unhit Focus rounds, and costs the rival -2 points for a wasted Shield.",
-  "char.piskin.bluffs": "Read your move already|Tea break this round|You're panicking",
+  "char.piskin.bluffs": "Already read your move|Haste loses the table|You're panicking",
 
   "char.firlama.faction": "Shadow Dice",
   "char.firlama.bio": "Takes no penalty in Attack clashes and scores extra points in the 1.5× Extra Points round.",
