@@ -313,5 +313,22 @@
   "landing.loading_cta": "HAZIRLANIYOR...",
   "landing.enter_cta": "ARENAYA GİR →",
   "landing.how_to_play": "Nasıl Oynanır? Kurallara Göz At",
-  "landing.tips": "İpucu: Rakibin enerjisi 0 iken asla Kalkan açma — kalkanın boşa yanar!|İpucu: Maçta yalnızca 1 kez belirsiz bir turda 1.5× Sürpriz Kasa açılır.|İpucu: Pişkin karşısında panikle boşa Kalkan açarsan -2 Sabır Cezası yersin.|İpucu: Tospik'in kalkanına çarparsan saldırını kendi enerjisine çevirir."
+  "landing.tips": "İpucu: Rakibin enerjisi 0 iken asla Kalkan açma — kalkanın boşa yanar!|İpucu: Maçta yalnızca 1 kez belirsiz bir turda 1.5× Sürpriz Kasa açılır.|İpucu: Pişkin karşısında panikle boşa Kalkan açarsan -2 Sabır Cezası yersin.|İpucu: Tospik'in kalkanına çarparsan saldırını kendi enerjisine çevirir.",
+
+  "nav.duel": "Düello",
+  "nav.characters": "Karakterler",
+  "nav.arenas": "Sahalar",
+  "nav.profile": "Profil",
+
+  "chars.page_title": "Karakterler & Hikaye",
+  "chars.universe_eyebrow": "DEMİR MASA EVRENİ",
+  "chars.universe_desc": "Yedi turluk Demir Masa'da dört düellocu, eski hesaplar ve gizli ittifaklarla karşı karşıya. Bir karakteri incele, hikayesini ve rekabet bağlarını keşfet.",
+  "chars.equip_cta": "{name} İLE OYNA",
+  "chars.equipped_cta": "AKTİF KARAKTERİN",
+  "chars.attack_tendency": "Saldırı Eğilimi",
+  "chars.shield_mastery": "Kalkan Ustalığı",
+  "chars.signature_bluffs": "İMZA BLÖF SÖZLERİ",
+
+  "settings.history_sub": "Son {count} maçın tur tur kaydı",
+  "settings.rules_sub": "Puan tablosu, hamleler ve beraberlik kuralları"
 }

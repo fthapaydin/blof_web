@@ -313,5 +313,22 @@
   "landing.loading_cta": "PREPARING...",
   "landing.enter_cta": "ENTER THE ARENA →",
   "landing.how_to_play": "How to Play? View Rules",
-  "landing.tips": "Tip: Never use Shield when your rival has 0 Energy — it burns a shield for nothing!|Tip: Exactly 1 unpredictable round per match triggers a 1.5× Surprise Pot.|Tip: Burning a panicked Shield against Piskin costs you a -2 Patience Penalty.|Tip: Striking Tospik's Shield feeds him +1 bonus Energy for the next round."
+  "landing.tips": "Tip: Never use Shield when your rival has 0 Energy — it burns a shield for nothing!|Tip: Exactly 1 unpredictable round per match triggers a 1.5× Surprise Pot.|Tip: Burning a panicked Shield against Piskin costs you a -2 Patience Penalty.|Tip: Striking Tospik's Shield feeds him +1 bonus Energy for the next round.",
+
+  "nav.duel": "Duel",
+  "nav.characters": "Duelists",
+  "nav.arenas": "Arenas",
+  "nav.profile": "Profile",
+
+  "chars.page_title": "Duelists & Lore",
+  "chars.universe_eyebrow": "THE IRON TABLE UNIVERSE",
+  "chars.universe_desc": "Four duelists face off at the seven-round Iron Table, bound by old grudges and secret pacts. Inspect a duelist to explore their story and rivalries.",
+  "chars.equip_cta": "PLAY AS {name}",
+  "chars.equipped_cta": "YOUR ACTIVE DUELIST",
+  "chars.attack_tendency": "Attack Tendency",
+  "chars.shield_mastery": "Shield Mastery",
+  "chars.signature_bluffs": "SIGNATURE BLUFFS",
+
+  "settings.history_sub": "Round-by-round record of your last {count} matches",
+  "settings.rules_sub": "Scoring table, moves, and tiebreaker rules"
 }
