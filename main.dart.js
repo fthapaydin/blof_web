@@ -8354,7 +8354,7 @@ r="Bask\u0131n Vuru\u015fu!"}else if(b2&&a9===B.a_){b3=10
 r="A\xe7\u0131kta Yakaland\u0131n!"}else{b6=q&&a9===B.a_
 if(b6){s=-4
 b3=-4
-r="Sald\u0131r\u0131lar \xc7arp\u0131\u015ft\u0131!"}else{p=a7===B.a5
+r="Kafa Kafaya \xc7arp\u0131\u015fma!"}else{p=a7===B.a5
 b4=p&&a9===B.a_
 if(b4){s=8
 b3=-4
