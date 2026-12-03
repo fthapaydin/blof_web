@@ -20,6 +20,8 @@
   "common.player2_turn": "2. Oyuncu (Sıra Sende)",
   "common.tactical": "Taktik",
   "common.classic": "Klasik",
+  "common.you_badge": "SEN",
+  "common.rival_badge": "RAKİP",
 
   "move.attack": "Saldır",
   "move.focus": "Odaklan",

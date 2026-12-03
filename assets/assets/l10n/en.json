@@ -20,6 +20,8 @@
   "common.player2_turn": "Player 2 (Your Turn)",
   "common.tactical": "Tactical",
   "common.classic": "Classic",
+  "common.you_badge": "YOU",
+  "common.rival_badge": "RIVAL",
 
   "move.attack": "Attack",
   "move.focus": "Focus",
