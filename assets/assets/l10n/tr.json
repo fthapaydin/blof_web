@@ -158,7 +158,7 @@
   "history.empty_title": "Henüz tamamlanmış maç yok",
   "history.empty_sub": "İlk düellonu tamamladığında tüm skor ve tur kayıtların burada listelenir.",
 
-  "progression.title": "Sahalar & Görevler",
+  "progression.title": "Market & Görevler",
   "progression.tab_arenas": "Sahalar",
   "progression.tab_missions": "Görevler",
   "progression.tab_bluffs": "Blöf Paketleri",
@@ -329,7 +329,7 @@
 
   "nav.duel": "Düello",
   "nav.characters": "Karakterler",
-  "nav.arenas": "Sahalar",
+  "nav.arenas": "Market",
   "nav.profile": "Profil",
 
   "chars.page_title": "Karakterler & Hikaye",

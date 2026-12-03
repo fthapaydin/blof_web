@@ -158,7 +158,7 @@
   "history.empty_title": "No completed matches yet",
   "history.empty_sub": "Finish your first duel to review all scores and round-by-round replays here.",
 
-  "progression.title": "Arenas & Missions",
+  "progression.title": "Market & Missions",
   "progression.tab_arenas": "Arenas",
   "progression.tab_missions": "Missions",
   "progression.tab_bluffs": "Bluff Packs",
@@ -329,7 +329,7 @@
 
   "nav.duel": "Duel",
   "nav.characters": "Duelists",
-  "nav.arenas": "Arenas",
+  "nav.arenas": "Market",
   "nav.profile": "Profile",
 
   "chars.page_title": "Duelists & Lore",
