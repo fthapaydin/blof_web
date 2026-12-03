@@ -314,8 +314,8 @@
   "lan.rematch_accept": "ACCEPT REMATCH!",
 
   "landing.edition_badge": "1v1 STRATEGY DUEL",
-  "landing.tagline": "SEVEN ROUNDS  •  SECRET MOVES  •  MIND GAMES",
-  "landing.pitch": "Predict your rival's secret moves across 7 rounds, manage your energy wisely, and claim victory.",
+  "landing.tagline": "Seven rounds. Hidden moves. One winner.",
+  "landing.pitch": "Read your rival's move; spend your energy and shields wisely.",
   "landing.pillar_attack": "+10 Pts",
   "landing.pillar_focus": "+4 Pts & Energy",
   "landing.pillar_shield": "+8 Defense",
