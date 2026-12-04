@@ -222,7 +222,7 @@
 
   "char.tospik.faction": "Geçit Muhafızları",
   "char.tospik.bio": "Sabırla hattını korur; rakip saldırılarını Kalkan ile karşılayıp kendi gücüne çevirir.",
-  "char.tospik.lore": "Dar geçitleri sarsılmaz bir disiplinle savunmasıyla ün salmış aslan komutan. Onun için savunma geri çekilmek değil, rakibin en sert hamlesini boşa çıkarıp karşı vuruş için güç toplamaktır.",
+  "char.tospik.lore": "Dar geçitleri sarsılmaz bir disiplinle savunmasıyla ün salmış aslan yürekli Spartalı komutan. Onun için savunma geri çekilmek değil, rakibin en sert hamlesini boşa çıkarıp karşı vuruş için güç toplamaktır.",
   "char.tospik.perk_name": "Ekstra Kalkan & Enerji",
   "char.tospik.perk_badge": "3 Kalkan Hakkı",
   "char.tospik.perk_desc": "Maça 2 yerine 3 Kalkan hakkıyla başlar. Kalkanla saldırı durdurduğunda +2 ekstra puan ve +1 bedava Enerji kazanır.",
@@ -238,7 +238,7 @@
 
   "char.firlama.faction": "Gölge Senatosu",
   "char.firlama.bio": "Kafa kafaya çarpışmalarda ceza almaz ve 1.5× Ekstra Puan turunda dengeyi bozar.",
-  "char.firlama.lore": "Senato koridorlarında yetişmiş, belirsizliği fırsata çeviren keskin zekâlı stratejist. Herkesin çekindiği çarpışma anlarında geri adım atmaz; masanın en kritik turunda tek hamleyle sonucu değiştirir.",
+  "char.firlama.lore": "Senato koridorlarının fırsatçı tilkisi; belirsizliği tuzağa çeviren keskin zekâlı stratejist. Herkesin çekindiği çarpışma anlarında gözünü kırpmaz; masanın en kritik turunda tek hamleyle sonucu çalar.",
   "char.firlama.perk_name": "Çarpışma Koruması & Ekstra Puan",
   "char.firlama.perk_badge": "Çarpışmada 0 Ceza",
   "char.firlama.perk_desc": "İki taraf da Saldırı seçtiğinde -4 ceza almaz (0 puan). 1.5× Ekstra Puan turunda puan alırsa +2 ekstra kazanır.",

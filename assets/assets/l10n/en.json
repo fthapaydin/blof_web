@@ -222,7 +222,7 @@
 
   "char.tospik.faction": "Pass Wardens",
   "char.tospik.bio": "Holds the line with patience, turning enemy Attacks into his own strength.",
-  "char.tospik.lore": "A lion commander famed for holding narrow mountain passes with unwavering discipline. To him, defense is never retreat—it is absorbing the rival's fiercest blow to fuel the decisive counter.",
+  "char.tospik.lore": "A lion-hearted Spartan commander famed for holding narrow mountain passes with unwavering discipline. To him, defense is never retreat—it is absorbing the rival's fiercest blow to fuel the decisive counter.",
   "char.tospik.perk_name": "Extra Shield & Energy",
   "char.tospik.perk_badge": "3 Shields",
   "char.tospik.perk_desc": "Starts with 3 Shields instead of 2, and gains +2 extra points and +1 bonus Energy whenever Shield blocks an Attack.",
@@ -238,7 +238,7 @@
 
   "char.firlama.faction": "Shadow Senate",
   "char.firlama.bio": "Takes no penalty in Attack clashes and shifts the balance in the 1.5× Extra Points round.",
-  "char.firlama.lore": "A sharp-minded senate tactician who turns uncertainty into opportunity. Never flinching from head-on clashes others avoid, he waits for the pivotal round to overturn the entire table.",
+  "char.firlama.lore": "The sly fox of the Senate corridors—a sharp-minded schemer who turns uncertainty into a trap. Never flinching from head-on clashes others avoid, he steals the entire match on its most pivotal turn.",
   "char.firlama.perk_name": "Clash Guard & Extra Points",
   "char.firlama.perk_badge": "No Clash Penalty",
   "char.firlama.perk_desc": "Takes 0 instead of -4 when both sides Attack, plus +2 extra points when scoring in the 1.5× Extra Points round.",
