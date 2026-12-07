@@ -3,6 +3,8 @@ import { getCache, metric } from '@vercel/functions';
 
 const CODE_TTL_SEC = 900;
 const SESSION_TTL_SEC = 1800;
+const QUICK_MATCH_TTL_SEC = 30;
+const QUICK_MATCH_STALE_MS = 7500;
 const VALID_CHARACTERS = new Set(['ragnar', 'leonidas', 'aurelius', 'sezar']);
 const VALID_MOVES = new Set(['attack', 'focus', 'shield', 'timeout']);
 
@@ -91,21 +93,41 @@ function rollMatchSeeds(count = 24) {
   return seeds;
 }
 
-function buildMatchStart({ meta, guest, isHost, matchIdx }) {
+function buildMatchStart({
+  meta,
+  guest,
+  isHost,
+  matchIdx,
+  hostCharOverride,
+  guestCharOverride,
+}) {
   const seeds = Array.isArray(meta.matchSeeds) && meta.matchSeeds.length > 0
     ? meta.matchSeeds
     : [[4]];
   const surpriseRounds = seeds[matchIdx % seeds.length];
+  const hostCharId = hostCharOverride || meta.hostCharId;
+  const guestCharId = guestCharOverride || guest.guestCharId;
   return {
     code: meta.code,
     isHost,
     perksEnabled: Boolean(meta.perksEnabled),
     surpriseRounds,
     myName: isHost ? meta.hostName : guest.guestName,
-    myCharacterId: isHost ? meta.hostCharId : guest.guestCharId,
+    myCharacterId: isHost ? hostCharId : guestCharId,
     rivalName: isHost ? guest.guestName : meta.hostName,
-    rivalCharacterId: isHost ? guest.guestCharId : meta.hostCharId,
+    rivalCharacterId: isHost ? guestCharId : hostCharId,
   };
+}
+
+async function allocateRoomCode(store) {
+  for (let attempt = 0; attempt < 25; attempt++) {
+    const candidate = String(1000 + crypto.randomInt(9000));
+    const existing = await store.get(`code:${candidate}`);
+    if (!existing) {
+      return candidate;
+    }
+  }
+  return String(1000 + crypto.randomInt(9000));
 }
 
 function safeMetric(name, value, tags) {
@@ -137,19 +159,7 @@ export async function POST(request) {
       const hostName = sanitizeName(body.name);
       const hostCharId = sanitizeCharacter(body.characterId, 'leonidas');
       const perksEnabled = body.perksEnabled !== false;
-
-      let code = '';
-      for (let attempt = 0; attempt < 25; attempt++) {
-        const candidate = String(1000 + crypto.randomInt(9000));
-        const existing = await store.get(`code:${candidate}`);
-        if (!existing) {
-          code = candidate;
-          break;
-        }
-      }
-      if (!code) {
-        code = String(1000 + crypto.randomInt(9000));
-      }
+      const code = await allocateRoomCode(store);
 
       const sid = crypto.randomBytes(8).toString('hex');
       const hostToken = crypto.randomBytes(12).toString('hex');
@@ -160,6 +170,7 @@ export async function POST(request) {
         hostName,
         hostCharId,
         perksEnabled,
+        isQuickMatch: false,
         matchSeeds: rollMatchSeeds(24),
         createdAt: Date.now(),
       };
@@ -173,6 +184,92 @@ export async function POST(request) {
       safeMetric('duel_room.action', 1, { action: 'create', outcome: 'success' });
       return jsonResp({
         ok: true,
+        code,
+        sid,
+        token: hostToken,
+        role: 'host',
+        matchIdx: 0,
+      });
+    }
+
+    if (action === 'quick_match') {
+      const playerName = sanitizeName(body.name);
+      const charId = sanitizeCharacter(body.characterId, 'leonidas');
+      const perksEnabled = body.perksEnabled !== false;
+      const clientId = typeof body.clientId === 'string' ? body.clientId.slice(0, 32) : '';
+
+      const waiting = await store.get('mm:waiting');
+      if (
+        waiting?.sid &&
+        (!clientId || waiting.clientId !== clientId) &&
+        Date.now() - (waiting.lastSeenAt || 0) < QUICK_MATCH_STALE_MS
+      ) {
+        const wSid = waiting.sid;
+        const [meta, existingGuest, hostLeft] = await Promise.all([
+          store.get(`sid:${wSid}:meta`),
+          store.get(`sid:${wSid}:guest`),
+          store.get(`sid:${wSid}:left:host`),
+        ]);
+
+        if (meta && !existingGuest && !hostLeft) {
+          const guestToken = crypto.randomBytes(12).toString('hex');
+          const guest = {
+            guestToken,
+            guestName: playerName,
+            guestCharId: charId,
+            joinedAt: Date.now(),
+          };
+
+          await Promise.all([
+            store.del('mm:waiting'),
+            store.set(`sid:${wSid}:guest`, guest, SESSION_TTL_SEC, [`sid:${wSid}`]),
+          ]);
+
+          safeMetric('duel_room.action', 1, { action: 'quick_match', outcome: 'matched' });
+          return jsonResp({
+            ok: true,
+            status: 'matched',
+            code: meta.code,
+            sid: wSid,
+            token: guestToken,
+            role: 'guest',
+            matchIdx: 0,
+            matchStart: buildMatchStart({ meta, guest, isHost: false, matchIdx: 0 }),
+          });
+        }
+      }
+
+      // No active player waiting — create a new room & place in queue
+      const code = await allocateRoomCode(store);
+      const sid = crypto.randomBytes(8).toString('hex');
+      const hostToken = crypto.randomBytes(12).toString('hex');
+      const meta = {
+        code,
+        sid,
+        hostToken,
+        hostName: playerName,
+        hostCharId: charId,
+        perksEnabled,
+        isQuickMatch: true,
+        matchSeeds: rollMatchSeeds(24),
+        createdAt: Date.now(),
+      };
+      const tags = [`sid:${sid}`];
+      await Promise.all([
+        store.set(`code:${code}`, { sid }, CODE_TTL_SEC, tags),
+        store.set(`sid:${sid}:meta`, meta, SESSION_TTL_SEC, tags),
+        store.set(
+          'mm:waiting',
+          { sid, code, clientId, lastSeenAt: Date.now() },
+          QUICK_MATCH_TTL_SEC,
+          tags,
+        ),
+      ]);
+
+      safeMetric('duel_room.action', 1, { action: 'quick_match', outcome: 'queued' });
+      return jsonResp({
+        ok: true,
+        status: 'waiting',
         code,
         sid,
         token: hostToken,
@@ -255,10 +352,17 @@ export async function POST(request) {
     const tags = [`sid:${sid}`];
 
     if (action === 'leave') {
-      await Promise.all([
+      const cleanupOps = [
         store.set(`sid:${sid}:left:${role}`, { left: true, at: Date.now() }, SESSION_TTL_SEC, tags),
         store.del(`code:${meta.code}`),
-      ]);
+      ];
+      if (meta.isQuickMatch) {
+        const waiting = await store.get('mm:waiting');
+        if (waiting?.sid === sid) {
+          cleanupOps.push(store.del('mm:waiting'));
+        }
+      }
+      await Promise.all(cleanupOps);
       safeMetric('duel_room.action', 1, { action: 'leave', outcome: 'success' });
       return jsonResp({ ok: true });
     }
@@ -309,13 +413,18 @@ export async function POST(request) {
     }
 
     if (action === 'rematch') {
+      const fallbackChar = role === 'host' ? meta.hostCharId : (guest?.guestCharId || 'ragnar');
+      const chosenCharId = sanitizeCharacter(body.characterId, fallbackChar);
       const myRematchKey = `sid:${sid}:rematch:${matchIdx}:${role}`;
       const rivalRematchKey = `sid:${sid}:rematch:${matchIdx}:${rivalRole}`;
-      await store.set(myRematchKey, { ready: true, at: Date.now() }, SESSION_TTL_SEC, tags);
+      const myEntry = { ready: true, charId: chosenCharId, at: Date.now() };
+      await store.set(myRematchKey, myEntry, SESSION_TTL_SEC, tags);
       const rivalRematch = await store.get(rivalRematchKey);
 
       if (rivalRematch?.ready && guest) {
         const nextMatchIdx = matchIdx + 1;
+        const hostCharOverride = role === 'host' ? myEntry.charId : rivalRematch.charId;
+        const guestCharOverride = role === 'guest' ? myEntry.charId : rivalRematch.charId;
         return jsonResp({
           ok: true,
           nextMatch: {
@@ -325,6 +434,8 @@ export async function POST(request) {
               guest,
               isHost: role === 'host',
               matchIdx: nextMatchIdx,
+              hostCharOverride,
+              guestCharOverride,
             }),
           },
         });
@@ -333,6 +444,19 @@ export async function POST(request) {
     }
 
     if (action === 'poll') {
+      // Keep quick-match host alive in queue while actively polling
+      if (role === 'host' && meta.isQuickMatch && !guest) {
+        const waiting = await store.get('mm:waiting');
+        if (!waiting || waiting.sid === sid) {
+          await store.set(
+            'mm:waiting',
+            { sid, code: meta.code, clientId: waiting?.clientId || '', lastSeenAt: Date.now() },
+            QUICK_MATCH_TTL_SEC,
+            tags,
+          );
+        }
+      }
+
       const round = Number.isInteger(body.round) && body.round >= 1 ? body.round : 1;
       const nextPeerBluffSeq =
         Number.isInteger(body.nextPeerBluffSeq) && body.nextPeerBluffSeq >= 1
@@ -393,6 +517,8 @@ export async function POST(request) {
 
       if (myRematchEntry?.ready && rivalRematchEntry?.ready && guest) {
         const nextMatchIdx = matchIdx + 1;
+        const hostCharOverride = role === 'host' ? myRematchEntry.charId : rivalRematchEntry.charId;
+        const guestCharOverride = role === 'guest' ? myRematchEntry.charId : rivalRematchEntry.charId;
         resp.nextMatch = {
           matchIdx: nextMatchIdx,
           matchStart: buildMatchStart({
@@ -400,6 +526,8 @@ export async function POST(request) {
             guest,
             isHost: role === 'host',
             matchIdx: nextMatchIdx,
+            hostCharOverride,
+            guestCharOverride,
           }),
         };
       }
