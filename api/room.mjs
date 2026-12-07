@@ -1,0 +1,418 @@
+import crypto from 'node:crypto';
+import { getCache, metric } from '@vercel/functions';
+
+const CODE_TTL_SEC = 900;
+const SESSION_TTL_SEC = 1800;
+const VALID_CHARACTERS = new Set(['ragnar', 'leonidas', 'aurelius', 'sezar']);
+const VALID_MOVES = new Set(['attack', 'focus', 'shield', 'timeout']);
+
+// Local fallback store when tested in plain Node outside Vercel's Runtime Cache
+const localStore = new Map();
+
+function getStore() {
+  let vercelCache = null;
+  try {
+    if (process.env.VERCEL) {
+      vercelCache = getCache({ namespace: 'blof_duel_v1' });
+    }
+  } catch (err) {
+    console.error('[room] Runtime Cache init fallback:', err);
+  }
+
+  return {
+    async get(key) {
+      if (vercelCache) {
+        const val = await vercelCache.get(key);
+        if (val !== null && val !== undefined) return val;
+      }
+      const entry = localStore.get(key);
+      if (!entry) return null;
+      if (entry.expiresAt < Date.now()) {
+        localStore.delete(key);
+        return null;
+      }
+      return entry.value;
+    },
+    async set(key, value, ttlSec = SESSION_TTL_SEC, tags = []) {
+      localStore.set(key, {
+        value,
+        expiresAt: Date.now() + ttlSec * 1000,
+      });
+      if (vercelCache) {
+        await vercelCache.set(key, value, {
+          ttl: ttlSec,
+          tags,
+          name: 'duel-room-state',
+        });
+      }
+    },
+    async del(key) {
+      localStore.delete(key);
+      if (vercelCache) {
+        await vercelCache.delete(key);
+      }
+    },
+  };
+}
+
+function corsHeaders() {
+  return {
+    'Cache-Control': 'no-store, no-cache, must-revalidate',
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+  };
+}
+
+function jsonResp(payload, status = 200) {
+  return Response.json(payload, { status, headers: corsHeaders() });
+}
+
+function sanitizeName(raw) {
+  const trimmed = typeof raw === 'string' ? raw.trim() : '';
+  if (!trimmed) return 'Düellocu';
+  return trimmed.slice(0, 18);
+}
+
+function sanitizeCharacter(raw, fallback = 'leonidas') {
+  return typeof raw === 'string' && VALID_CHARACTERS.has(raw) ? raw : fallback;
+}
+
+function sanitizeMove(raw) {
+  return typeof raw === 'string' && VALID_MOVES.has(raw) ? raw : 'timeout';
+}
+
+function rollMatchSeeds(count = 24) {
+  const seeds = [];
+  for (let i = 0; i < count; i++) {
+    const round = 2 + crypto.randomInt(6); // 2..7 inclusive
+    seeds.push([round]);
+  }
+  return seeds;
+}
+
+function buildMatchStart({ meta, guest, isHost, matchIdx }) {
+  const seeds = Array.isArray(meta.matchSeeds) && meta.matchSeeds.length > 0
+    ? meta.matchSeeds
+    : [[4]];
+  const surpriseRounds = seeds[matchIdx % seeds.length];
+  return {
+    code: meta.code,
+    isHost,
+    perksEnabled: Boolean(meta.perksEnabled),
+    surpriseRounds,
+    myName: isHost ? meta.hostName : guest.guestName,
+    myCharacterId: isHost ? meta.hostCharId : guest.guestCharId,
+    rivalName: isHost ? guest.guestName : meta.hostName,
+    rivalCharacterId: isHost ? guest.guestCharId : meta.hostCharId,
+  };
+}
+
+function safeMetric(name, value, tags) {
+  try {
+    metric(name, value, tags);
+  } catch (_) {
+    // No-op outside Vercel runtime
+  }
+}
+
+export async function OPTIONS() {
+  return new Response(null, { status: 204, headers: corsHeaders() });
+}
+
+export async function GET() {
+  return jsonResp({ ok: true, service: 'blof-cloud-duel-room', status: 'ready' });
+}
+
+export async function POST(request) {
+  const startedAt = performance.now();
+  let action = 'unknown';
+
+  try {
+    const body = await request.json();
+    action = typeof body?.action === 'string' ? body.action : 'unknown';
+    const store = getStore();
+
+    if (action === 'create') {
+      const hostName = sanitizeName(body.name);
+      const hostCharId = sanitizeCharacter(body.characterId, 'leonidas');
+      const perksEnabled = body.perksEnabled !== false;
+
+      let code = '';
+      for (let attempt = 0; attempt < 25; attempt++) {
+        const candidate = String(1000 + crypto.randomInt(9000));
+        const existing = await store.get(`code:${candidate}`);
+        if (!existing) {
+          code = candidate;
+          break;
+        }
+      }
+      if (!code) {
+        code = String(1000 + crypto.randomInt(9000));
+      }
+
+      const sid = crypto.randomBytes(8).toString('hex');
+      const hostToken = crypto.randomBytes(12).toString('hex');
+      const meta = {
+        code,
+        sid,
+        hostToken,
+        hostName,
+        hostCharId,
+        perksEnabled,
+        matchSeeds: rollMatchSeeds(24),
+        createdAt: Date.now(),
+      };
+
+      const tags = [`sid:${sid}`];
+      await Promise.all([
+        store.set(`code:${code}`, { sid }, CODE_TTL_SEC, tags),
+        store.set(`sid:${sid}:meta`, meta, SESSION_TTL_SEC, tags),
+      ]);
+
+      safeMetric('duel_room.action', 1, { action: 'create', outcome: 'success' });
+      return jsonResp({
+        ok: true,
+        code,
+        sid,
+        token: hostToken,
+        role: 'host',
+        matchIdx: 0,
+      });
+    }
+
+    if (action === 'join') {
+      const code = typeof body.code === 'string' ? body.code.trim() : '';
+      if (!/^\d{4}$/.test(code)) {
+        return jsonResp({ ok: false, error: 'room_not_found' });
+      }
+
+      const codeRef = await store.get(`code:${code}`);
+      if (!codeRef?.sid) {
+        safeMetric('duel_room.action', 1, { action: 'join', outcome: 'not_found' });
+        return jsonResp({ ok: false, error: 'room_not_found' });
+      }
+
+      const sid = codeRef.sid;
+      const [meta, existingGuest, hostLeft] = await Promise.all([
+        store.get(`sid:${sid}:meta`),
+        store.get(`sid:${sid}:guest`),
+        store.get(`sid:${sid}:left:host`),
+      ]);
+
+      if (!meta || hostLeft) {
+        return jsonResp({ ok: false, error: 'room_not_found' });
+      }
+      if (existingGuest) {
+        safeMetric('duel_room.action', 1, { action: 'join', outcome: 'room_full' });
+        return jsonResp({ ok: false, error: 'room_full' });
+      }
+
+      const guestToken = crypto.randomBytes(12).toString('hex');
+      const guest = {
+        guestToken,
+        guestName: sanitizeName(body.name),
+        guestCharId: sanitizeCharacter(body.characterId, 'ragnar'),
+        joinedAt: Date.now(),
+      };
+
+      await store.set(`sid:${sid}:guest`, guest, SESSION_TTL_SEC, [`sid:${sid}`]);
+      safeMetric('duel_room.action', 1, { action: 'join', outcome: 'success' });
+
+      return jsonResp({
+        ok: true,
+        code,
+        sid,
+        token: guestToken,
+        role: 'guest',
+        matchIdx: 0,
+        matchStart: buildMatchStart({ meta, guest, isHost: false, matchIdx: 0 }),
+      });
+    }
+
+    // Authenticated session actions: poll, lock_move, bluff, rematch, leave
+    const sid = typeof body.sid === 'string' ? body.sid.trim() : '';
+    const role = body.role === 'host' ? 'host' : body.role === 'guest' ? 'guest' : '';
+    const token = typeof body.token === 'string' ? body.token : '';
+    if (!sid || !role || !token) {
+      return jsonResp({ ok: false, error: 'unauthorized' }, 401);
+    }
+
+    const [meta, guest] = await Promise.all([
+      store.get(`sid:${sid}:meta`),
+      store.get(`sid:${sid}:guest`),
+    ]);
+    if (!meta) {
+      return jsonResp({ ok: false, error: 'room_not_found' }, 404);
+    }
+
+    const expectedToken = role === 'host' ? meta.hostToken : guest?.guestToken;
+    if (!expectedToken || expectedToken !== token) {
+      return jsonResp({ ok: false, error: 'unauthorized' }, 403);
+    }
+
+    const rivalRole = role === 'host' ? 'guest' : 'host';
+    const tags = [`sid:${sid}`];
+
+    if (action === 'leave') {
+      await Promise.all([
+        store.set(`sid:${sid}:left:${role}`, { left: true, at: Date.now() }, SESSION_TTL_SEC, tags),
+        store.del(`code:${meta.code}`),
+      ]);
+      safeMetric('duel_room.action', 1, { action: 'leave', outcome: 'success' });
+      return jsonResp({ ok: true });
+    }
+
+    const matchIdx = Number.isInteger(body.matchIdx) && body.matchIdx >= 0 ? body.matchIdx : 0;
+
+    if (action === 'lock_move') {
+      const round = Number.isInteger(body.round) && body.round >= 1 ? body.round : 1;
+      const move = sanitizeMove(body.move);
+      const myKey = `sid:${sid}:m:${matchIdx}:r:${round}:${role}`;
+      const rivalKey = `sid:${sid}:m:${matchIdx}:r:${round}:${rivalRole}`;
+
+      const [existingMine, rivalEntry] = await Promise.all([
+        store.get(myKey),
+        store.get(rivalKey),
+      ]);
+
+      const finalMyMove = existingMine?.move ?? move;
+      if (!existingMine) {
+        await store.set(myKey, { move: finalMyMove, at: Date.now() }, SESSION_TTL_SEC, tags);
+      }
+
+      if (rivalEntry?.move) {
+        return jsonResp({
+          ok: true,
+          roundReveal: {
+            round,
+            myMove: finalMyMove,
+            rivalMove: rivalEntry.move,
+          },
+        });
+      }
+      return jsonResp({ ok: true, waitingPeer: true });
+    }
+
+    if (action === 'bluff') {
+      const seq = Number.isInteger(body.seq) && body.seq >= 1 && body.seq <= 64 ? body.seq : 1;
+      const text = typeof body.text === 'string' ? body.text.trim().slice(0, 80) : '';
+      if (text) {
+        await store.set(
+          `sid:${sid}:m:${matchIdx}:bluff:${role}:${seq}`,
+          { seq, text, at: Date.now() },
+          SESSION_TTL_SEC,
+          tags,
+        );
+      }
+      return jsonResp({ ok: true });
+    }
+
+    if (action === 'rematch') {
+      const myRematchKey = `sid:${sid}:rematch:${matchIdx}:${role}`;
+      const rivalRematchKey = `sid:${sid}:rematch:${matchIdx}:${rivalRole}`;
+      await store.set(myRematchKey, { ready: true, at: Date.now() }, SESSION_TTL_SEC, tags);
+      const rivalRematch = await store.get(rivalRematchKey);
+
+      if (rivalRematch?.ready && guest) {
+        const nextMatchIdx = matchIdx + 1;
+        return jsonResp({
+          ok: true,
+          nextMatch: {
+            matchIdx: nextMatchIdx,
+            matchStart: buildMatchStart({
+              meta,
+              guest,
+              isHost: role === 'host',
+              matchIdx: nextMatchIdx,
+            }),
+          },
+        });
+      }
+      return jsonResp({ ok: true, waitingPeer: true });
+    }
+
+    if (action === 'poll') {
+      const round = Number.isInteger(body.round) && body.round >= 1 ? body.round : 1;
+      const nextPeerBluffSeq =
+        Number.isInteger(body.nextPeerBluffSeq) && body.nextPeerBluffSeq >= 1
+          ? body.nextPeerBluffSeq
+          : 1;
+
+      const [
+        rivalLeft,
+        myMoveEntry,
+        rivalMoveEntry,
+        rivalBluffEntry,
+        myRematchEntry,
+        rivalRematchEntry,
+      ] = await Promise.all([
+        store.get(`sid:${sid}:left:${rivalRole}`),
+        store.get(`sid:${sid}:m:${matchIdx}:r:${round}:${role}`),
+        store.get(`sid:${sid}:m:${matchIdx}:r:${round}:${rivalRole}`),
+        store.get(`sid:${sid}:m:${matchIdx}:bluff:${rivalRole}:${nextPeerBluffSeq}`),
+        store.get(`sid:${sid}:rematch:${matchIdx}:${role}`),
+        store.get(`sid:${sid}:rematch:${matchIdx}:${rivalRole}`),
+      ]);
+
+      if (rivalLeft?.left) {
+        return jsonResp({ ok: true, peerLeft: true });
+      }
+
+      const resp = {
+        ok: true,
+        peerJoined: Boolean(guest),
+        peerLeft: false,
+        peerLocked: Boolean(rivalMoveEntry?.move),
+        peerRematch: Boolean(rivalRematchEntry?.ready),
+      };
+
+      if (guest && body.needMatchStart === true) {
+        resp.matchStart = buildMatchStart({
+          meta,
+          guest,
+          isHost: role === 'host',
+          matchIdx,
+        });
+      }
+
+      if (myMoveEntry?.move && rivalMoveEntry?.move) {
+        resp.roundReveal = {
+          round,
+          myMove: myMoveEntry.move,
+          rivalMove: rivalMoveEntry.move,
+        };
+      }
+
+      if (rivalBluffEntry?.text) {
+        resp.peerBluff = {
+          seq: rivalBluffEntry.seq,
+          text: rivalBluffEntry.text,
+        };
+      }
+
+      if (myRematchEntry?.ready && rivalRematchEntry?.ready && guest) {
+        const nextMatchIdx = matchIdx + 1;
+        resp.nextMatch = {
+          matchIdx: nextMatchIdx,
+          matchStart: buildMatchStart({
+            meta,
+            guest,
+            isHost: role === 'host',
+            matchIdx: nextMatchIdx,
+          }),
+        };
+      }
+
+      return jsonResp(resp);
+    }
+
+    return jsonResp({ ok: false, error: 'unknown_action' }, 400);
+  } catch (err) {
+    console.error('[room] unhandled error:', err);
+    safeMetric('duel_room.action', 1, { action, outcome: 'error' });
+    return jsonResp({ ok: false, error: 'server_error' }, 500);
+  } finally {
+    safeMetric('duel_room.duration_ms', performance.now() - startedAt, { action });
+  }
+}

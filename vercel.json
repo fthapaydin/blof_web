@@ -1,16 +1,28 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
+  "fluid": true,
+  "regions": ["fra1"],
+  "installCommand": "npm install",
   "buildCommand": "",
-  "outputDirectory": ".",
+  "outputDirectory": "public",
   "cleanUrls": false,
   "rewrites": [
     {
-      "source": "/((?!assets/|canvaskit/|icons/|flutter|main\\.dart|manifest\\.json|favicon\\.png|og_banner\\.png|version\\.json).*)",
+      "source": "/((?!api/|assets/|canvaskit/|icons/|flutter|main\\.dart|manifest\\.json|favicon\\.png|og_banner\\.png|version\\.json).*)",
       "destination": "/index.html"
     }
   ],
   "headers": [
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-store, no-cache, must-revalidate" },
+        { "key": "Access-Control-Allow-Origin", "value": "*" },
+        { "key": "Access-Control-Allow-Methods", "value": "GET, POST, OPTIONS" },
+        { "key": "Access-Control-Allow-Headers", "value": "Content-Type" }
+      ]
+    },
     {
       "source": "/index.html",
       "headers": [
