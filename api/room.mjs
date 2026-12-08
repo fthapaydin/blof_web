@@ -5,6 +5,11 @@ const CODE_TTL_SEC = 900;
 const SESSION_TTL_SEC = 1800;
 const QUICK_MATCH_TTL_SEC = 30;
 const QUICK_MATCH_STALE_MS = 7500;
+// A player whose client has not polled for this long is treated as gone
+// (app killed, phone asleep, network lost) so the rival is not stuck waiting.
+const PRESENCE_STALE_MS = 45000;
+// Presence and room-TTL refreshes are written at most this often per player.
+const PRESENCE_WRITE_EVERY_MS = 4000;
 const VALID_CHARACTERS = new Set(['ragnar', 'leonidas', 'aurelius', 'sezar']);
 const VALID_MOVES = new Set(['attack', 'focus', 'shield', 'timeout']);
 
@@ -25,7 +30,7 @@ function getStore() {
     async get(key) {
       if (vercelCache) {
         const val = await vercelCache.get(key);
-        if (val !== null && val !== undefined) return val;
+        return val === undefined ? null : val;
       }
       const entry = localStore.get(key);
       if (!entry) return null;
@@ -36,23 +41,25 @@ function getStore() {
       return entry.value;
     },
     async set(key, value, ttlSec = SESSION_TTL_SEC, tags = []) {
-      localStore.set(key, {
-        value,
-        expiresAt: Date.now() + ttlSec * 1000,
-      });
       if (vercelCache) {
         await vercelCache.set(key, value, {
           ttl: ttlSec,
           tags,
           name: 'duel-room-state',
         });
+        return;
       }
+      localStore.set(key, {
+        value,
+        expiresAt: Date.now() + ttlSec * 1000,
+      });
     },
     async del(key) {
-      localStore.delete(key);
       if (vercelCache) {
         await vercelCache.delete(key);
+        return;
       }
+      localStore.delete(key);
     },
   };
 }
@@ -381,9 +388,16 @@ export async function POST(request) {
       ]);
 
       const finalMyMove = existingMine?.move ?? move;
+      const writes = [];
       if (!existingMine) {
-        await store.set(myKey, { move: finalMyMove, at: Date.now() }, SESSION_TTL_SEC, tags);
+        writes.push(store.set(myKey, { move: finalMyMove, at: Date.now() }, SESSION_TTL_SEC, tags));
       }
+      if (round === 1 && role === 'host' && !existingMine) {
+        // A new match in the series starts: push the room's expiry forward.
+        writes.push(store.set(`sid:${sid}:meta`, meta, SESSION_TTL_SEC, tags));
+        if (guest) writes.push(store.set(`sid:${sid}:guest`, guest, SESSION_TTL_SEC, tags));
+      }
+      await Promise.all(writes);
 
       if (rivalEntry?.move) {
         return jsonResp({
@@ -463,6 +477,10 @@ export async function POST(request) {
           ? body.nextPeerBluffSeq
           : 1;
 
+      const pendingRound =
+        Number.isInteger(body.pendingRound) && body.pendingRound >= 1 ? body.pendingRound : 0;
+      const pendingMove = pendingRound ? sanitizeMove(body.pendingMove) : null;
+
       const [
         rivalLeft,
         myMoveEntry,
@@ -470,6 +488,9 @@ export async function POST(request) {
         rivalBluffEntry,
         myRematchEntry,
         rivalRematchEntry,
+        mySeen,
+        rivalSeen,
+        pendingEntry,
       ] = await Promise.all([
         store.get(`sid:${sid}:left:${rivalRole}`),
         store.get(`sid:${sid}:m:${matchIdx}:r:${round}:${role}`),
@@ -477,11 +498,58 @@ export async function POST(request) {
         store.get(`sid:${sid}:m:${matchIdx}:bluff:${rivalRole}:${nextPeerBluffSeq}`),
         store.get(`sid:${sid}:rematch:${matchIdx}:${role}`),
         store.get(`sid:${sid}:rematch:${matchIdx}:${rivalRole}`),
+        store.get(`sid:${sid}:seen:${role}`),
+        store.get(`sid:${sid}:seen:${rivalRole}`),
+        pendingRound && pendingRound !== round
+          ? store.get(`sid:${sid}:m:${matchIdx}:r:${pendingRound}:${role}`)
+          : Promise.resolve(null),
       ]);
 
       if (rivalLeft?.left) {
         return jsonResp({ ok: true, peerLeft: true });
       }
+
+      const now = Date.now();
+      const writes = [];
+
+      // The client re-sends its locked move until the reveal arrives, so a
+      // lost lock_move request can't stall the round (first write wins).
+      let myMove = myMoveEntry?.move;
+      if (pendingMove) {
+        const already = pendingRound === round ? myMoveEntry : pendingEntry;
+        if (!already?.move) {
+          writes.push(
+            store.set(
+              `sid:${sid}:m:${matchIdx}:r:${pendingRound}:${role}`,
+              { move: pendingMove, at: now },
+              SESSION_TTL_SEC,
+              tags,
+            ),
+          );
+          if (pendingRound === round) myMove = pendingMove;
+        }
+      }
+
+      // Presence heartbeat (throttled) + keep the invite code alive while the
+      // host is still waiting for someone to join.
+      if (!mySeen?.at || now - mySeen.at >= PRESENCE_WRITE_EVERY_MS) {
+        writes.push(store.set(`sid:${sid}:seen:${role}`, { at: now }, SESSION_TTL_SEC, tags));
+        if (role === 'host' && !guest) {
+          writes.push(store.set(`code:${meta.code}`, { sid }, CODE_TTL_SEC, tags));
+        }
+      }
+
+      // Rival silent for too long: end the room for both sides (the left
+      // marker lets the rival see it too if it ever comes back).
+      if (guest && rivalSeen?.at && now - rivalSeen.at > PRESENCE_STALE_MS) {
+        writes.push(
+          store.set(`sid:${sid}:left:${role}`, { left: true, at: now, stale: true }, SESSION_TTL_SEC, tags),
+        );
+        await Promise.all(writes);
+        safeMetric('duel_room.action', 1, { action: 'poll', outcome: 'peer_stale' });
+        return jsonResp({ ok: true, peerLeft: true });
+      }
+      await Promise.all(writes);
 
       const resp = {
         ok: true,
@@ -500,10 +568,10 @@ export async function POST(request) {
         });
       }
 
-      if (myMoveEntry?.move && rivalMoveEntry?.move) {
+      if (myMove && rivalMoveEntry?.move) {
         resp.roundReveal = {
           round,
-          myMove: myMoveEntry.move,
+          myMove,
           rivalMove: rivalMoveEntry.move,
         };
       }
