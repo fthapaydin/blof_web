@@ -193,7 +193,8 @@
   "settings.language": "LANGUAGE",
   "settings.player_name": "PLAYER NAME",
   "settings.name_hint": "Enter name...",
-  "settings.sound_title": "Sound Effects",
+  "settings.music_title": "Music",
+  "settings.sound_title": "Effects",
   "settings.haptics_title": "Vibration",
 
   "rules.title": "How to Play",

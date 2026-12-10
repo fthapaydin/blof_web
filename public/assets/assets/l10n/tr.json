@@ -193,7 +193,8 @@
   "settings.language": "DİL SEÇENEĞİ",
   "settings.player_name": "OYUNCU ADI",
   "settings.name_hint": "Adını yaz...",
-  "settings.sound_title": "Ses Efektleri",
+  "settings.music_title": "Müzik",
+  "settings.sound_title": "Efektler",
   "settings.haptics_title": "Titreşim",
 
   "rules.title": "Nasıl Oynanır?",
