@@ -552,6 +552,7 @@
   "siege.card.ragnar.role": "WING BREAKER · opening",
   "siege.card.aurelius.role": "LONG SIEGE · repairs",
   "siege.card.sezar.role": "FINISHER · Night Raid",
+  "siege.rules": "How to play",
   "siege.how": "Tap a rival tower to attack or your own to shield. Destroy the rival keep and keep yours standing to win. If both fall in the same round, it’s a draw. A keep takes half damage after one tower falls and full damage after both fall.\nA standing Archer adds 1 damage every third attack. A surviving Guard restores one spent shield at the end of round 4. Night Raid takes place in round 3. Walls start crumbling in round 9.",
   "siege.deck_title": "YOUR DECK ({count}/{max})",
   "siege.empty_slot": "Empty",

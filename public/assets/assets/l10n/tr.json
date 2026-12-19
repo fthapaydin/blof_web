@@ -552,6 +552,7 @@
   "siege.card.ragnar.role": "KANAT KIRICI · açılış",
   "siege.card.aurelius.role": "UZUN KUŞATMA · onarım",
   "siege.card.sezar.role": "BİTİRİCİ · Gece Baskını",
+  "siege.rules": "Nasıl oynanır?",
   "siege.how": "Rakip kuleye dokunarak saldır, kendi kulene dokunarak kalkan kullan. Bir kule düşünce kale yarım hasar alır. İkisi de düşünce tam hasar alır. Rakip kaleyi yıkıp kendi kaleni korursan kazanırsın. İki kale aynı turda yıkılırsa maç berabere biter.\nOkçu ayaktaysa her üçüncü saldırıya +1 hasar verir. Muhafız 4. turun sonunda ayaktaysa eksik bir kalkanı yeniler. 3. turda Gece Baskını başlar. 9. turdan itibaren surlar aşınır.",
   "siege.deck_title": "DESTEN ({count}/{max})",
   "siege.empty_slot": "Boş",
